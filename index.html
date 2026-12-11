@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Vatika's AI Class 🎓 (in a chat)</title>
-<meta name="description" content="Tokens, FLOPs, GPUs and why a laptop can't run a giant AI. Explained like a WhatsApp chat.">
+<meta name="description" content="Throughput, inference, tokens and GPUs, explained for a Java backend developer as a WhatsApp chat.">
 <meta property="og:title" content="Vatika's AI Class 🎓 (in a chat)">
-<meta property="og:description" content="Tokens, FLOPs, GPUs and why a laptop can't run a giant AI. Explained like a WhatsApp chat.">
+<meta property="og:description" content="Throughput, inference, tokens and GPUs, explained for a Java backend developer as a WhatsApp chat.">
 <meta name="theme-color" content="#075e54">
 <style>
   :root{
@@ -100,6 +100,8 @@
   .opt.good{border-color:#25d366;background:rgba(37,211,102,.18)}
   .opt.bad{border-color:#e53935;background:rgba(229,57,53,.15)}
   .fb{font-size:13.5px;margin-top:6px;color:var(--muted)}
+  pre.code{background:#0d1117;color:#e6edf3;border-radius:10px;padding:10px 12px;margin:8px 0 4px;font-size:12.5px;line-height:1.5;overflow-x:auto;white-space:pre;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+  pre.code .k{color:#ff7b72} pre.code .c{color:#8b949e}
   footer{
     position:fixed;bottom:0;width:100%;max-width:520px;background:#f0f2f5;padding:8px 10px;
     padding-bottom:calc(8px + env(safe-area-inset-bottom)); display:flex;gap:8px;align-items:center;
@@ -122,7 +124,7 @@
     <div class="chip">TODAY</div>
 
     <div class="row in"><div class="msg"><span class="who">Vatika 💛</span>
-      Hello?? You have been staring at the laptop muttering "TFLOPs, TFLOPs" like a mantra 😭 Did you start a new religion?<span class="time">8:55</span></div></div>
+      Hello?? You have been staring at the laptop muttering "inference, tokens, TFLOPs" like a mantra 😭 Did you start a new religion?<span class="time">8:55</span></div></div>
 
     <div class="row me"><div class="msg"><span class="who">Shivank 🤓</span>
       Worse. I have been learning how AI actually works 🤖<span class="time">8:56</span></div></div>
@@ -131,151 +133,213 @@
       Cool. Will it do the dishes? 🍽️<span class="time">8:57</span></div></div>
 
     <div class="row me"><div class="msg"><span class="who">Shivank 🤓</span>
-      Sadly no. But it can explain the dishes in 12 languages 😎 Want the 5-minute version? ☕<span class="time">8:58</span></div></div>
+      Sadly no. But it can explain the dishes in 12 languages 😎<br>Good news: you are a <b>Java backend developer</b>. You already know 80% of this. I will translate it into your world. ☕<span class="time">8:58</span></div></div>
 
     <div class="row in"><div class="msg"><span class="who">Vatika 💛</span>
       Fine. But if I fall asleep, YOU are doing the dishes 😤<span class="time">8:58</span></div></div>
 
-    <div class="row me"><div class="msg"><span class="who">Shivank 🤓</span>
-      Deal 🤝 Scroll down. No big words, I promise (okay, a few, but I will explain them).<span class="time">8:59</span></div></div>
+    <div class="chip">ROUND 1: HOW MANY REQUESTS CAN CHATGPT HANDLE?</div>
 
     <div class="row in"><div class="msg"><span class="who">Vatika 💛</span>
-      Okay okay, you keep saying "AI models", "tokens", "TFLOPs". What does any of it mean? 😅<span class="time">9:00</span></div></div>
+      Start simple. How many requests per second can ChatGPT handle? 🤯<span class="time">9:00</span></div></div>
 
     <div class="row me"><div class="msg"><span class="who">Shivank 🤓</span>
-      Easy. Think of an AI model as a <b class="hl">giant recipe book made only of numbers</b> 📖<br>Those numbers are called <b>weights</b>. Nobody types them in. The computer learned them by reading a huge amount of text.<span class="time">9:01</span></div></div>
+      Honest answer: <b>nobody outside the company knows</b>. They don't publish it. 🙈<br>But you can estimate it like any backend engineer, with <b class="hl">Little's Law</b>:
+      <div class="card c2"><h4>📐 Little's Law</h4>
+        <b>requests in flight = throughput × latency</b><br>
+        so <b>throughput = requests in flight ÷ latency</b>
+      </div>
+      Pretend numbers (made up, only to show the idea):
+      <div class="card c3"><h4>🧮 One server group</h4>
+        • serves ~100 chats at the same time<br>
+        • an answer takes ~20 seconds to stream<br>
+        → 100 ÷ 20 = <b>~5 requests/sec per group</b><br><br>
+        Need 5,000 req/sec? Run ~1,000 groups behind a load balancer. Same idea as scaling pods. ☸️
+      </div>
+      Big twist: a normal REST call takes ~50 ms. An AI request is <b>long-running</b> (seconds to minutes) and <b>streams</b> the answer word by word. Think of a long-lived SSE connection, not a quick CRUD call.<span class="time">9:03</span></div></div>
 
-    <div class="row me"><div class="msg">
-      <div class="card c1"><h4>🍳 Book vs cooking</h4>Having the recipe book on the shelf cooks nothing. The model sitting in memory is the same: <b>the work happens when you ask it something</b>.</div>
-      <span class="time">9:01</span></div></div>
-
-    <div class="chip">STEP 1: YOUR WORDS BECOME NUMBERS</div>
+    <div class="chip">ROUND 2: WHAT IS A "MODEL"?</div>
 
     <div class="row in"><div class="msg"><span class="who">Vatika 💛</span>
-      So when I type a question, what happens first?<span class="time">9:03</span></div></div>
+      Okay. And what is this "model" everyone talks about?<span class="time">9:05</span></div></div>
 
-    <div class="row me"><div class="msg">
-      Your text is cut into small pieces called <b>tokens</b> (a word or part of a word). Each token turns into a list of numbers.
+    <div class="row me"><div class="msg"><span class="who">Shivank 🤓</span>
+      A <b>giant read-only config file made of numbers</b> 📦<br>Those numbers are called <b>weights</b>. The server loads them into memory at startup, like a huge singleton bean that nobody is allowed to modify.
+      <div class="card c1"><h4>📖 Recipe book</h4>The book on the shelf cooks nothing. <b>The work happens when a request comes in.</b></div>
+      Size matters: the big ones are <b>hundreds of GB to TB</b>. Your Spring Boot fat jar is cute. 😅<span class="time">9:06</span></div></div>
+
+    <div class="chip">ROUND 3: INFERENCE</div>
+
+    <div class="row in"><div class="msg"><span class="who">Vatika 💛</span>
+      Now the scary word: <b>inference</b>. 😬<span class="time">9:08</span></div></div>
+
+    <div class="row me"><div class="msg"><span class="who">Shivank 🤓</span>
+      Not scary. Two phases:
+      <div class="card c5"><h4>🏗️ Training vs 🚀 Inference</h4>
+        <b>Training</b> = the build. It takes months on thousands of GPUs and produces the weights.<br><br>
+        <b>Inference</b> = production. The weights are frozen, and you just <b>call the model</b> with a prompt and get an answer.
+      </div>
+      So whenever you chat with an AI, <b class="hl">you are triggering inference</b>. 🎯<span class="time">9:09</span></div></div>
+
+    <div class="row me"><div class="msg" style="max-width:94%"><span class="who">Shivank 🤓</span>
+      Here is what an inference server does, in Java-flavoured pseudo-code:
+      <pre class="code"><span class="c">// one request = this loop</span>
+<span class="k">List&lt;Integer&gt;</span> tokens = tokenizer.encode(prompt);
+<span class="k">while</span> (<span class="k">true</span>) {
+  <span class="k">float[]</span> probs = model.forward(tokens, kvCache); <span class="c">// the heavy bit</span>
+  <span class="k">int</span> next = sampler.pick(probs);
+  tokens.add(next);
+  stream.send(tokenizer.decode(next));      <span class="c">// SSE to the client</span>
+  <span class="k">if</span> (next == EOS || tokens.size() &gt;= maxTokens) <span class="k">break</span>;
+}</pre>
+      That's it. A <b>while loop</b> that calls a giant function once per word. 🔁<span class="time">9:11</span></div></div>
+
+    <div class="chip">ROUND 4: TOKENS</div>
+
+    <div class="row in"><div class="msg"><span class="who">Vatika 💛</span>
+      What's a <code>token</code> in that code?<span class="time">9:12</span></div></div>
+
+    <div class="row me"><div class="msg"><span class="who">Shivank 🤓</span>
+      A small piece of text, a word or part of one. It's like what a <b>lexer</b> gives you. Each token is turned into a list of numbers.
       <div class="card c2"><h4>✂️ Example</h4>
         "The capital of France is"<br>→ <code>The</code> <code>capital</code> <code>of</code> <code>France</code> <code>is</code><br>→ 5 tokens → 5 rows of numbers
       </div>
-      A long prompt is a big grid: <b>one row per token</b>. Not one number for the whole message.<span class="time">9:04</span></div></div>
+      Tokens are the <b>unit of work</b>: instead of "requests per second" people say <b>"tokens per second"</b>.<span class="time">9:14</span></div></div>
 
-    <div class="chip">STEP 2: THE NEXT-WORD GUESSING LOOP</div>
-
-    <div class="row in"><div class="msg"><span class="who">Vatika 💛</span>
-      And then it just... answers?<span class="time">9:06</span></div></div>
-
-    <div class="row me"><div class="msg">
-      It guesses <b>one token at a time</b>. For every step it gives a chance to every possible next word, then picks one:
+    <div class="row me"><div class="msg"><span class="who">Shivank 🤓</span>
+      Each loop step gives a chance to <b>every possible next token</b>, then picks one:
       <div class="card c3"><h4>🎯 After "The capital of France is"</h4>
         <div class="prob"><span>Paris</span><div class="bar"><i style="width:92%"></i></div><span>92%</span></div>
         <div class="prob"><span>a</span><div class="bar"><i style="width:2%"></i></div><span>2%</span></div>
         <div class="prob"><span>the</span><div class="bar"><i style="width:1%"></i></div><span>1%</span></div>
         <div class="prob"><span>…</span><div class="bar"><i style="width:5%"></i></div><span>rest</span></div>
       </div>
-      It picks "Paris", adds it to the sentence, and <b>repeats</b> for the next word. It stops when it writes a special "I'm done" token, or hits a length limit. 🛑<span class="time">9:08</span></div></div>
+      It picks "Paris", appends it, and loops. It stops on a special end token or a length limit. 🛑<span class="time">9:16</span></div></div>
 
-    <div class="row me"><div class="msg">
-      So a 2,000-word answer means <b class="hl">thousands of loops</b>. That is why long answers take time.<span class="time">9:08</span></div></div>
-
-    <div class="chip">WHAT'S A FLOP?</div>
+    <div class="chip">ROUND 5: THE BACKEND (YOUR HOME TURF!)</div>
 
     <div class="row in"><div class="msg"><span class="who">Vatika 💛</span>
-      Fine. Now the scary word: <b>FLOP</b>.<span class="time">9:10</span></div></div>
+      Ohh, now we're talking. What happens on the backend when I hit send?<span class="time">9:18</span></div></div>
 
-    <div class="row me"><div class="msg">
-      A FLOP is <b>one small calculation</b> on a decimal number, like 3.14 × 2.5. <b>FLOPS</b> = how many per second the chip can do.
+    <div class="row me"><div class="msg"><span class="who">Shivank 🤓</span>
+      A typical design (I don't know their exact internals) looks like a pipeline you already know:
+      <div class="card c4"><h4>🛣️ Request journey</h4>
+        1️⃣ <b>API gateway</b>: auth, rate limit<br>
+        2️⃣ <b>Queue / scheduler</b>: waits for a free GPU slot<br>
+        3️⃣ <b>Batcher</b>: groups your request with many others<br>
+        4️⃣ <b>GPU workers</b>: run the loop above<br>
+        5️⃣ <b>Streaming</b>: words flow back over SSE
+      </div>
+      <b class="hl">Java world ↔ AI world</b>
+      <div class="card c5"><h4>🔁 Translate it</h4>
+        <table>
+          <tr><td>Immutable config bean</td><td>Weights</td></tr>
+          <tr><td>Session cache (Caffeine/Redis)</td><td>KV cache</td></tr>
+          <tr><td>JDBC batch / micro-batching</td><td>Request batching</td></tr>
+          <tr><td>Resilience4j rate limiter</td><td>Per-user token limits</td></tr>
+          <tr><td>Kafka queue + backpressure</td><td>Waiting queue</td></tr>
+          <tr><td>HPA autoscaling</td><td>Add more GPU groups</td></tr>
+          <tr><td>SSE / Flux streaming</td><td>Token streaming</td></tr>
+        </table>
+      </div><span class="time">9:21</span></div></div>
+
+    <div class="row in"><div class="msg"><span class="who">Vatika 💛</span>
+      Wait, what is the "KV cache"?<span class="time">9:22</span></div></div>
+
+    <div class="row me"><div class="msg"><span class="who">Shivank 🤓</span>
+      For every earlier token the model stores some computed data, so it doesn't redo the whole conversation for each new word. It's <b>a per-request cache</b> and it <b>eats memory</b> as the chat grows. That's why long chats are costly. 💸<span class="time">9:23</span></div></div>
+
+    <div class="row in"><div class="msg"><span class="who">Vatika 💛</span>
+      And how does one server serve so many people?<span class="time">9:24</span></div></div>
+
+    <div class="row me"><div class="msg"><span class="who">Shivank 🤓</span>
+      <b>Batching.</b> Reading the giant weights from memory is the slow part. So the server reads them <b>once</b> and uses them for <b>hundreds of users at the same moment</b>.
+      <div class="card c2"><h4>🚌 Bus vs taxi</h4>One taxi per person is expensive. One bus for 100 people is cheap. Same idea as batching DB writes.</div>
+      Then you copy that setup many times behind a load balancer. 🏭<span class="time">9:26</span></div></div>
+
+    <div class="chip">ROUND 6: GPUs AND FLOPs</div>
+
+    <div class="row in"><div class="msg"><span class="who">Vatika 💛</span>
+      Okay, and <b>FLOP</b>, <b>GPU</b>, <b>TPU</b>?<span class="time">9:28</span></div></div>
+
+    <div class="row me"><div class="msg"><span class="who">Shivank 🤓</span>
+      A <b>FLOP</b> is one tiny calculation on a decimal number, like 3.14 × 2.5. <b>FLOPS</b> = how many per second.
       <div class="card c4"><h4>🔢 The ladder</h4>
         <div class="grid">
-          <div><b>Mega</b>1 million</div>
           <div><b>Giga (G)</b>1 billion</div>
           <div><b>Tera (T)</b>1 trillion</div>
           <div><b>Peta (P)</b>1 quadrillion</div>
+          <div><b>One word</b>can be 100s of G</div>
         </div>
       </div>
-      Making one word from a giant model can take <b>hundreds of billions</b> of these. 🤯<span class="time">9:11</span></div></div>
-
-    <div class="chip">CPU vs GPU vs TPU</div>
-
-    <div class="row in"><div class="msg"><span class="who">Vatika 💛</span>
-      And the chips? CPU, GPU, TPU... they all sound the same 🙈<span class="time">9:13</span></div></div>
-
-    <div class="row me"><div class="msg">
-      Picture a kitchen:
-      <div class="card c5"><h4>👩‍🍳 Kitchen version</h4>
-        <b>CPU</b> = one brilliant chef who can cook anything, but one dish at a time.<br><br>
-        <b>GPU</b> = a thousand cooks, all chopping onions together. Dull task, huge speed.<br><br>
-        <b>TPU</b> = a conveyor-belt factory built only for the "multiply and add" that AI needs.
+      <div class="card c5"><h4>👩‍🍳 Chips as a kitchen</h4>
+        <b>CPU</b> = one brilliant chef who can cook anything, one dish at a time.<br><br>
+        <b>GPU</b> = thousands of cooks all doing the same simple job together. Like thousands of tiny threads running at once.<br><br>
+        <b>TPU</b> = an assembly line built only for AI's "multiply and add".
       </div>
-      AI is mostly "multiply and add" millions of times, so <b>GPUs and TPUs</b> (called <b>accelerators</b>) win. 🚀<span class="time">9:14</span></div></div>
+      AI is mostly multiply-and-add, millions of times, so GPUs and TPUs win. 🚀<span class="time">9:31</span></div></div>
 
-    <div class="chip">WHY MY LAPTOP CAN'T RUN A GIANT AI</div>
+    <div class="chip">ROUND 7: WHY NOT ON MY LAPTOP?</div>
 
     <div class="row in"><div class="msg"><span class="who">Vatika 💛</span>
-      Then why not run the best AI on your Mac?<span class="time">9:17</span></div></div>
+      So why don't you run the best AI on your Mac?<span class="time">9:33</span></div></div>
 
-    <div class="row me"><div class="msg">
-      I looked at one giant open model (Kimi K3.1 Pro). The comparison is funny:
+    <div class="row me"><div class="msg"><span class="who">Shivank 🤓</span>
+      I checked one giant open model (Kimi K3.1 Pro):
       <div class="card c1"><h4>🐘 Elephant in a wardrobe</h4>
         <table>
           <tr><th></th><th>Giant model</th><th>My Mac</th></tr>
-          <tr><td>Memory needed</td><td>~1,561 GB</td><td>16 GB</td></tr>
-          <tr><td>Disk to download</td><td>~1.5 TB</td><td>28 GB free</td></tr>
-          <tr><td>Reading a 100K-word prompt</td><td>seconds to a minute (server)</td><td>hours (my estimate)</td></tr>
+          <tr><td>Memory</td><td>~1,561 GB</td><td>16 GB</td></tr>
+          <tr><td>Download</td><td>~1.5 TB</td><td>28 GB free</td></tr>
+          <tr><td>Reading a 100K-word prompt</td><td>seconds to a minute on a server</td><td>hours (my estimate)</td></tr>
         </table>
       </div>
-      It is about <b class="hl">100 times too big</b> for the memory. And even if the memory problem vanished, the chip would be far too slow. 😅<span class="time">9:19</span></div></div>
+      About <b class="hl">100 times too big</b> for the memory, and the chip is too slow anyway. 😅<span class="time">9:35</span></div></div>
 
-    <div class="chip">HOW DOES CLAUDE SERVE EVERYONE?</div>
-
-    <div class="row in"><div class="msg"><span class="who">Vatika 💛</span>
-      Then how do big AI companies handle millions of people?<span class="time">9:22</span></div></div>
-
-    <div class="row me"><div class="msg">
-      Three big ideas:
-      <div class="card c2"><h4>🚌 1. Share the bus</h4>Reading the model from memory is the slow part. A server reads it <b>once</b> and uses it for <b>hundreds of users at the same time</b>. Like a bus instead of a taxi per person.</div>
-      <div class="card c3"><h4>🏭 2. Thousands of chips</h4>The model is split across many chips wired together with very fast links, and many such groups run side by side in data centres.</div>
-      <div class="card c4"><h4>🧰 3. Clever tricks</h4>Reuse repeated text (caching), use only part of the model for each word, and use smaller numbers to save space.</div>
-      And no, it is not "billions of requests a second". I don't know their real number, but the sharing is what makes it affordable.<span class="time">9:25</span></div></div>
-
-    <div class="chip">IS MY DATA SAFE?</div>
+    <div class="chip">ROUND 8: IS MY DATA SAFE?</div>
 
     <div class="row in"><div class="msg"><span class="who">Vatika 💛</span>
-      If I run an AI on my own machine, does my data stay private? 🔒<span class="time">9:27</span></div></div>
+      If I run AI on my own machine, is my data private? 🔒<span class="time">9:37</span></div></div>
 
-    <div class="row me"><div class="msg">
-      The model file itself is <b>just numbers</b>. It can't connect to the internet. The <b>program around it</b> (the app, plug-ins, update checks) could. So:<br>
-      ✅ run it only on your own computer<br>
+    <div class="row me"><div class="msg"><span class="who">Shivank 🤓</span>
+      The model file is <b>just numbers</b>. It can't connect to the internet. The <b>program around it</b> (app, plug-ins, update checks) could. So:<br>
+      ✅ run it on your own computer<br>
       ✅ switch off cloud options and analytics<br>
-      ✅ use a firewall to block that app from going online after the download<br>
-      I can't promise anything for every tool. You can <b>check it yourself</b>, and that is better than trusting a promise. 🛡️<span class="time">9:29</span></div></div>
+      ✅ block that app from going online with a firewall<br>
+      I can't promise anything for every tool. You can <b>check it yourself</b>, which is better than trusting a promise. 🛡️<span class="time">9:39</span></div></div>
 
-    <div class="chip">QUICK QUIZ</div>
+    <div class="chip">QUICK QUIZ (NO GOOGLING!)</div>
 
     <div class="row me"><div class="msg" style="width:92%">
       Let's see if it stuck! 🎓
-      <div class="poll" data-answer="1">
-        <h4>📊 Why can't a normal laptop run a giant AI model?</h4>
-        <button class="opt">A) The laptop is too old to start</button>
-        <button class="opt">B) The model is far bigger than the laptop's memory, and the chip is too slow</button>
-        <button class="opt">C) AI only works on the internet</button>
+      <div class="poll" data-answer="1" data-fb="Close, but not quite. Think: in-flight ÷ latency.|Correct! 100 ÷ 20 = about 5 requests per second per group.|Not quite. That ignores how long each answer takes.">
+        <h4>📊 A server group handles 100 chats at once, and each answer takes 20 s. Roughly how many answers per second?</h4>
+        <button class="opt">A) 2</button>
+        <button class="opt">B) 5</button>
+        <button class="opt">C) 100</button>
         <div class="fb"></div>
       </div>
-      <div class="poll" data-answer="2" style="margin-top:10px">
-        <h4>📊 In the guessing loop, how many words does the AI pick each step?</h4>
-        <button class="opt">A) The whole answer at once</button>
+      <div class="poll" data-answer="2" style="margin-top:10px" data-fb="Not quite. Training is the build, and it is done before launch.|Not quite. That is the loading of weights, not the call.|Correct! Inference is the production call with the frozen weights.">
+        <h4>📊 In Java terms, which is "inference"?</h4>
+        <button class="opt">A) Running the months-long build</button>
+        <button class="opt">B) Loading the config at startup</button>
+        <button class="opt">C) Handling a live request using the frozen model</button>
+        <div class="fb"></div>
+      </div>
+      <div class="poll" data-answer="2" style="margin-top:10px" data-fb="Not quite. It picks one token at a time.|Not quite. It is one token, not a sentence.|Correct! One token, append it, and loop.">
+        <h4>📊 How many tokens does the model pick per loop step?</h4>
+        <button class="opt">A) The whole answer</button>
         <button class="opt">B) A full sentence</button>
-        <button class="opt">C) One token, then it repeats</button>
+        <button class="opt">C) One token</button>
         <div class="fb"></div>
       </div>
-      <span class="time">9:31</span></div></div>
+      <span class="time">9:42</span></div></div>
 
     <div class="row in"><div class="msg"><span class="who">Vatika 💛</span>
-      Okay, that actually made sense. Thank you! 🥹💛<span class="time">9:33</span></div></div>
+      Okay, that actually made sense. It's just a loop, a cache, a queue and a load balancer in a fancy coat 🥹💛<span class="time">9:44</span></div></div>
 
-    <div class="row me"><div class="msg">
-      Always. Now you can explain it to your friends. And yes, I am still doing the dishes 🍽️😅<span class="time">9:33</span></div></div>
+    <div class="row me"><div class="msg"><span class="who">Shivank 🤓</span>
+      Exactly! You are already an AI infra engineer, you just don't know it yet. And yes, I am still doing the dishes 🍽️😅<span class="time">9:44</span></div></div>
 
   </main>
   <footer>
@@ -299,22 +363,14 @@
   }
   addEventListener('scroll',prog,{passive:true});prog();
 
-  var feedback=[
-    ['Not quite. The laptop works fine. The model is just too large for it.',
-     'Correct! The weights do not fit in memory and the chip would be far too slow.',
-     'Not quite. Many models run fully offline on your own machine.'],
-    ['Not quite. It picks one token at a time.',
-     'Not quite. It is one token, not a sentence.',
-     'Correct! One token, add it, and repeat.']
-  ];
-  document.querySelectorAll('.poll').forEach(function(p,qi){
-    var ans=+p.dataset.answer;
+  document.querySelectorAll('.poll').forEach(function(p){
+    var ans=+p.dataset.answer, fb=(p.dataset.fb||'').split('|');
     p.querySelectorAll('.opt').forEach(function(b,i){
       b.addEventListener('click',function(){
         p.querySelectorAll('.opt').forEach(function(x){x.classList.remove('good','bad')});
         b.classList.add(i===ans?'good':'bad');
         if(i!==ans){p.querySelectorAll('.opt')[ans].classList.add('good');}
-        p.querySelector('.fb').textContent=feedback[qi][i];
+        p.querySelector('.fb').textContent=fb[i]||'';
       });
     });
   });
