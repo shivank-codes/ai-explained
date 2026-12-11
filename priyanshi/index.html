@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Priyanshi's AI Class 🎓 (in a chat)</title>
+<meta name="description" content="Throughput, inference, tokens and GPUs, explained for a Java backend developer as a WhatsApp chat.">
+<meta property="og:title" content="Priyanshi's AI Class 🎓 (in a chat)">
+<meta property="og:description" content="Throughput, inference, tokens and GPUs, explained for a Java backend developer as a WhatsApp chat.">
+<meta name="theme-color" content="#075e54">
+<style>
+  :root{
+    --teal:#075e54; --green:#25d366; --out:#d9fdd3; --in:#ffffff; --bg:#efeae2;
+    --text:#111b21; --muted:#667781; --blue:#53bdeb;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --out:#005c4b; --in:#202c33; --bg:#0b141a; --text:#e9edef; --muted:#8696a0; --teal:#1f2c34; }
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:#d1d7db; color:var(--text); display:flex; justify-content:center;
+  }
+  .phone{
+    width:100%; max-width:520px; min-height:100%; background:var(--bg); position:relative;
+    background-image:
+      radial-gradient(circle at 20% 10%, rgba(37,211,102,.10) 0 90px, transparent 91px),
+      radial-gradient(circle at 85% 30%, rgba(83,189,235,.10) 0 70px, transparent 71px),
+      radial-gradient(circle at 15% 60%, rgba(255,193,7,.10) 0 80px, transparent 81px),
+      radial-gradient(circle at 90% 85%, rgba(233,30,99,.08) 0 100px, transparent 101px);
+    background-attachment:fixed;
+  }
+  header{
+    position:sticky; top:0; z-index:10; background:var(--teal); color:#fff;
+    display:flex; align-items:center; gap:12px; padding:10px 14px; padding-top:calc(10px + env(safe-area-inset-top));
+    box-shadow:0 1px 3px rgba(0,0,0,.3);
+  }
+  .avatar{width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,#ff9a9e,#fad0c4,#a1c4fd);display:grid;place-items:center;font-size:24px}
+  .hd b{display:block;font-size:17px}
+  .hd small{opacity:.85;font-size:12.5px}
+  #progress{position:absolute;left:0;bottom:0;height:3px;width:0;background:var(--green)}
+  main{padding:14px 10px 120px}
+  .chip{
+    margin:18px auto 12px; width:max-content; max-width:92%; text-align:center;
+    background:#fff3c4; color:#54460b; font-size:12.5px; padding:5px 12px; border-radius:8px;
+    box-shadow:0 1px .5px rgba(11,20,26,.13); font-weight:600;
+  }
+  @media (prefers-color-scheme: dark){ .chip{background:#182229;color:#ffd279} }
+  .row{display:flex;margin:3px 0}
+  .row.me{justify-content:flex-end}
+  .msg{
+    position:relative; max-width:84%; padding:7px 10px 18px 10px; border-radius:10px;
+    font-size:15.5px; line-height:1.4; box-shadow:0 1px .5px rgba(11,20,26,.18);
+    opacity:0; transform:translateY(10px) scale(.98); transition:opacity .35s ease, transform .35s ease;
+    word-wrap:break-word;
+  }
+  .msg.show,.nojs .msg{opacity:1;transform:none}
+  .in .msg{background:var(--in);border-top-left-radius:2px}
+  .me .msg{background:var(--out);border-top-right-radius:2px}
+  .who{display:block;font-size:12.5px;font-weight:700;margin-bottom:2px}
+  .in .who{color:#e91e63}
+  .me .who{color:#00a884}
+  .time{position:absolute;right:8px;bottom:3px;font-size:11px;color:var(--muted)}
+  .me .time::after{content:" ✓✓";color:var(--blue);font-weight:700}
+  b.hl{background:linear-gradient(transparent 55%, rgba(255,214,0,.55) 55%)}
+  code{background:rgba(0,0,0,.07);padding:1px 5px;border-radius:5px;font-size:13.5px}
+  @media (prefers-color-scheme: dark){ code{background:rgba(255,255,255,.1)} }
+
+  /* typing bubble */
+  .typing{display:none}
+  /* colorful cards */
+  .card{
+    border-radius:12px; padding:12px; margin:6px -2px 4px; color:#fff; font-size:14.5px; line-height:1.45;
+  }
+  .card h4{font-size:15px;margin-bottom:6px}
+  .c1{background:linear-gradient(135deg,#ff6b6b,#feca57)}
+  .c2{background:linear-gradient(135deg,#5f27cd,#54a0ff)}
+  .c3{background:linear-gradient(135deg,#10ac84,#1dd1a1)}
+  .c4{background:linear-gradient(135deg,#ee5a24,#f79f1f)}
+  .c5{background:linear-gradient(135deg,#341f97,#e84393)}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+  .grid div{background:rgba(255,255,255,.2);border-radius:8px;padding:6px 8px;font-size:13.5px}
+  .grid div b{display:block;font-size:15px}
+  .bar{height:12px;border-radius:7px;background:rgba(255,255,255,.3);overflow:hidden;margin:4px 0 8px}
+  .bar i{display:block;height:100%;background:#fff;border-radius:7px}
+  .prob{display:flex;align-items:center;gap:8px;font-size:13.5px;margin:3px 0}
+  .prob span:first-child{width:62px}
+  .prob .bar{flex:1;margin:0}
+  .big{font-size:34px;line-height:1.1}
+  table{width:100%;border-collapse:collapse;font-size:13px;margin-top:4px}
+  td,th{padding:5px 4px;text-align:left;border-bottom:1px solid rgba(255,255,255,.35);vertical-align:top}
+  /* quiz as WhatsApp poll */
+  .poll{background:var(--in);border-radius:10px;padding:10px;margin-top:6px}
+  .poll h4{font-size:15px;margin-bottom:8px;color:var(--text)}
+  .opt{
+    display:block;width:100%;text-align:left;border:1.5px solid #cfd8dc;background:transparent;color:var(--text);
+    padding:9px 10px;border-radius:9px;margin:6px 0;font-size:14.5px;cursor:pointer;font-family:inherit
+  }
+  .opt.good{border-color:#25d366;background:rgba(37,211,102,.18)}
+  .opt.bad{border-color:#e53935;background:rgba(229,57,53,.15)}
+  .fb{font-size:13.5px;margin-top:6px;color:var(--muted)}
+  pre.code{background:#0d1117;color:#e6edf3;border-radius:10px;padding:10px 12px;margin:8px 0 4px;font-size:12.5px;line-height:1.5;overflow-x:auto;white-space:pre;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+  pre.code .k{color:#ff7b72} pre.code .c{color:#8b949e}
+  footer{
+    position:fixed;bottom:0;width:100%;max-width:520px;background:#f0f2f5;padding:8px 10px;
+    padding-bottom:calc(8px + env(safe-area-inset-bottom)); display:flex;gap:8px;align-items:center;
+  }
+  @media (prefers-color-scheme: dark){ footer{background:#202c33} }
+  .fake{flex:1;background:#fff;border-radius:22px;padding:10px 14px;color:#8696a0;font-size:15px}
+  @media (prefers-color-scheme: dark){ .fake{background:#2a3942} }
+  .send{width:44px;height:44px;border-radius:50%;background:var(--green);display:grid;place-items:center;color:#fff;font-size:20px;border:0;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="phone">
+  <header>
+    <div class="avatar">🧠</div>
+    <div class="hd"><b>Priyanshi 🌸</b><small id="status">online · Shivank is nerding out</small></div>
+    <div id="progress"></div>
+  </header>
+  <main id="chat">
+
+    <div class="chip">TODAY</div>
+
+    <div class="row me"><div class="msg"><span class="who">Shivank 🤓</span>
+      Hey Priyanshi! Had your chai yet? ☕ What's for dinner tonight? 😋<span class="time">8:50</span></div></div>
+
+    <div class="row in"><div class="msg"><span class="who">Priyanshi 🌸</span>
+      Just had it 😊 Thinking of making something nice. And don't forget, the Zara sale starts this weekend 🛍️<span class="time">8:51</span></div></div>
+
+    <div class="row me"><div class="msg"><span class="who">Shivank 🤓</span>
+      Zara again?! 😅 Last time it was gold, before that diamonds 💍<span class="time">8:52</span></div></div>
+
+    <div class="row in"><div class="msg"><span class="who">Priyanshi 🌸</span>
+      Hehe, gold and diamonds are investments. Zara is self-care 😌 Anyway, did you watch yesterday's episode of our serial? 📺<span class="time">8:53</span></div></div>
+
+    <div class="row me"><div class="msg"><span class="who">Shivank 🤓</span>
+      Not yet 🙈 It can wait, I learnt something interesting today. Want to hear it, like a story over chai?<span class="time">8:54</span></div></div>
+
+    <div class="row in"><div class="msg"><span class="who">Priyanshi 🌸</span>
+      Is it one of your long boring tech things? 😏 You were muttering "inference, tokens, TFLOPs" all day, I thought you started a new religion 😭<span class="time">8:55</span></div></div>
+
+    <div class="row me"><div class="msg"><span class="who">Shivank 🤓</span>
+      No boring, promise! 🤞 It is about how AI like ChatGPT works behind the scenes. I will explain it with daily life examples: Zara queues, kitchens, jewellery 😄<span class="time">8:56</span></div></div>
+
+    <div class="row in"><div class="msg"><span class="who">Priyanshi 🌸</span>
+      Okay okay, tell me. But explain it properly, no jargon 🙈<span class="time">8:57</span></div></div>
+
+    <div class="row me"><div class="msg"><span class="who">Shivank 🤓</span>
+      Deal 🤝 Scroll down and read at your own pace.<br>I will use some Java and backend examples because that is what I know. If any bit sounds like Greek, just ask me. 😄<span class="time">8:58</span></div></div>
+
+
+    <div class="chip">ROUND 1: HOW MANY REQUESTS CAN CHATGPT HANDLE?</div>
+
+    <div class="row in"><div class="msg"><span class="who">Priyanshi 🌸</span>
+      Start simple. How many requests per second can ChatGPT handle? 🤯<span class="time">9:00</span></div></div>
+
+    <div class="row me"><div class="msg"><span class="who">Shivank 🤓</span>
+      Honest answer: <b>nobody outside the company knows</b>. They don't publish it. 🙈<br>But you can estimate it like any backend engineer, with <b class="hl">Little's Law</b>:
+      <div class="card c2"><h4>📐 Little's Law</h4>
+        <b>requests in flight = throughput × latency</b><br>
+        so <b>throughput = requests in flight ÷ latency</b>
+      </div>
+      <div class="card c1"><h4>🛍️ Zara version</h4>10 customers are at the billing counters and each takes 5 minutes. That is <b>10 ÷ 5 = 2 customers per minute</b>. Same formula!</div>
+      Pretend numbers (made up, only to show the idea):
+      <div class="card c3"><h4>🧮 One server group</h4>
+        • serves ~100 chats at the same time<br>
+        • an answer takes ~20 seconds to stream<br>
+        → 100 ÷ 20 = <b>~5 requests/sec per group</b><br><br>
+        Need 5,000 req/sec? Run ~1,000 groups behind a load balancer. Same idea as scaling pods. ☸️
+      </div>
+      Big twist: a normal REST call takes ~50 ms. An AI request is <b>long-running</b> (seconds to minutes) and <b>streams</b> the answer word by word. Think of a long-lived SSE connection, not a quick CRUD call.<span class="time">9:03</span></div></div>
+
+    <div class="chip">ROUND 2: WHAT IS A "MODEL"?</div>
+
+    <div class="row in"><div class="msg"><span class="who">Priyanshi 🌸</span>
+      Okay. And what is this "model" everyone talks about?<span class="time">9:05</span></div></div>
+
+    <div class="row me"><div class="msg"><span class="who">Shivank 🤓</span>
+      A <b>giant read-only config file made of numbers</b> 📦<br>Those numbers are called <b>weights</b>. The server loads them into memory at startup, like a huge singleton bean that nobody is allowed to modify.
+      <div class="card c1"><h4>📖 Recipe book</h4>The book on the shelf cooks nothing. <b>The work happens when a request comes in.</b></div>
+      Size matters: the big ones are <b>hundreds of GB to TB</b>. Your Spring Boot fat jar is cute. 😅<span class="time">9:06</span></div></div>
+
+    <div class="chip">ROUND 3: INFERENCE</div>
+
+    <div class="row in"><div class="msg"><span class="who">Priyanshi 🌸</span>
+      Now the scary word: <b>inference</b>. 😬<span class="time">9:08</span></div></div>
+
+    <div class="row me"><div class="msg"><span class="who">Shivank 🤓</span>
+      Not scary. Two phases:
+      <div class="card c5"><h4>🏗️ Training vs 🚀 Inference</h4>
+        <b>Training</b> = the build. It takes months on thousands of GPUs and produces the weights.<br><br>
+        <b>Inference</b> = production. The weights are frozen, and you just <b>call the model</b> with a prompt and get an answer.
+      <br><br>💍 Like jewellery: making the ring takes weeks in the workshop (training). Wearing it every day is inference.</div>
+      So whenever you chat with an AI, <b class="hl">you are triggering inference</b>. 🎯<span class="time">9:09</span></div></div>
+
+    <div class="row me"><div class="msg" style="max-width:94%"><span class="who">Shivank 🤓</span>
+      Here is what an inference server does, in Java-flavoured pseudo-code:
+      <pre class="code"><span class="c">// one request = this loop</span>
+<span class="k">List&lt;Integer&gt;</span> tokens = tokenizer.encode(prompt);
+<span class="k">while</span> (<span class="k">true</span>) {
+  <span class="k">float[]</span> probs = model.forward(tokens, kvCache); <span class="c">// the heavy bit</span>
+  <span class="k">int</span> next = sampler.pick(probs);
+  tokens.add(next);
+  stream.send(tokenizer.decode(next));      <span class="c">// SSE to the client</span>
+  <span class="k">if</span> (next == EOS || tokens.size() &gt;= maxTokens) <span class="k">break</span>;
+}</pre>
+      That's it. A <b>while loop</b> that calls a giant function once per word. 🔁<span class="time">9:11</span></div></div>
+
+    <div class="chip">ROUND 4: TOKENS</div>
+
+    <div class="row in"><div class="msg"><span class="who">Priyanshi 🌸</span>
+      What's a <code>token</code> in that code?<span class="time">9:12</span></div></div>
+
+    <div class="row me"><div class="msg"><span class="who">Shivank 🤓</span>
+      A small piece of text, a word or part of one. It's like what a <b>lexer</b> gives you. Each token is turned into a list of numbers.
+      <div class="card c2"><h4>✂️ Example</h4>
+        "The capital of France is"<br>→ <code>The</code> <code>capital</code> <code>of</code> <code>France</code> <code>is</code><br>→ 5 tokens → 5 rows of numbers
+      </div>
+      Tokens are the <b>unit of work</b>: instead of "requests per second" people say <b>"tokens per second"</b>.<span class="time">9:14</span></div></div>
+
+    <div class="row me"><div class="msg"><span class="who">Shivank 🤓</span>
+      Each loop step gives a chance to <b>every possible next token</b>, then picks one:
+      <div class="card c3"><h4>🎯 After "The capital of France is"</h4>
+        <div class="prob"><span>Paris</span><div class="bar"><i style="width:92%"></i></div><span>92%</span></div>
+        <div class="prob"><span>a</span><div class="bar"><i style="width:2%"></i></div><span>2%</span></div>
+        <div class="prob"><span>the</span><div class="bar"><i style="width:1%"></i></div><span>1%</span></div>
+        <div class="prob"><span>…</span><div class="bar"><i style="width:5%"></i></div><span>rest</span></div>
+      </div>
+      It picks "Paris", appends it, and loops. It stops on a special end token or a length limit. 🛑<span class="time">9:16</span></div></div>
+
+    <div class="chip">ROUND 5: THE BACKEND (BEHIND THE SCENES)</div>
+
+    <div class="row in"><div class="msg"><span class="who">Priyanshi 🌸</span>
+      Okay, so what happens behind the scenes when I hit send?<span class="time">9:18</span></div></div>
+
+    <div class="row me"><div class="msg"><span class="who">Shivank 🤓</span>
+      A typical design (I don't know their exact internals) looks like a simple pipeline, like a relay race:
+      <div class="card c4"><h4>🛣️ Request journey</h4>
+        1️⃣ <b>API gateway</b>: auth, rate limit<br>
+        2️⃣ <b>Queue / scheduler</b>: waits for a free GPU slot<br>
+        3️⃣ <b>Batcher</b>: groups your request with many others<br>
+        4️⃣ <b>GPU workers</b>: run the loop above<br>
+        5️⃣ <b>Streaming</b>: words flow back over SSE
+      </div>
+      <b class="hl">Java world ↔ AI world</b>
+      <div class="card c5"><h4>🔁 Translate it</h4>
+        <table>
+          <tr><td>Immutable config bean</td><td>Weights</td></tr>
+          <tr><td>Session cache (Caffeine/Redis)</td><td>KV cache</td></tr>
+          <tr><td>JDBC batch / micro-batching</td><td>Request batching</td></tr>
+          <tr><td>Resilience4j rate limiter</td><td>Per-user token limits</td></tr>
+          <tr><td>Kafka queue + backpressure</td><td>Waiting queue</td></tr>
+          <tr><td>HPA autoscaling</td><td>Add more GPU groups</td></tr>
+          <tr><td>SSE / Flux streaming</td><td>Token streaming</td></tr>
+        </table>
+      </div><span class="time">9:21</span></div></div>
+
+    <div class="row in"><div class="msg"><span class="who">Priyanshi 🌸</span>
+      Wait, what is the "KV cache"?<span class="time">9:22</span></div></div>
+
+    <div class="row me"><div class="msg"><span class="who">Shivank 🤓</span>
+      For every earlier token the model stores some computed data, so it doesn't redo the whole conversation for each new word. It's <b>a per-request cache</b> and it <b>eats memory</b> as the chat grows. That's why long chats are costly. 💸<span class="time">9:23</span></div></div>
+
+    <div class="row in"><div class="msg"><span class="who">Priyanshi 🌸</span>
+      And how does one server serve so many people?<span class="time">9:24</span></div></div>
+
+    <div class="row me"><div class="msg"><span class="who">Shivank 🤓</span>
+      <b>Batching.</b> Reading the giant weights from memory is the slow part. So the server reads them <b>once</b> and uses them for <b>hundreds of users at the same moment</b>.
+      <div class="card c2"><h4>🚌 Bus vs taxi</h4>One taxi per person is expensive. One bus for 100 people is cheap. Same idea as batching DB writes.</div>
+      Then you copy that setup many times behind a load balancer. 🏭<span class="time">9:26</span></div></div>
+
+    <div class="chip">ROUND 6: GPUs AND FLOPs</div>
+
+    <div class="row in"><div class="msg"><span class="who">Priyanshi 🌸</span>
+      Okay, and <b>FLOP</b>, <b>GPU</b>, <b>TPU</b>?<span class="time">9:28</span></div></div>
+
+    <div class="row me"><div class="msg"><span class="who">Shivank 🤓</span>
+      A <b>FLOP</b> is one tiny calculation on a decimal number, like 3.14 × 2.5. <b>FLOPS</b> = how many per second.
+      <div class="card c4"><h4>🔢 The ladder</h4>
+        <div class="grid">
+          <div><b>Giga (G)</b>1 billion</div>
+          <div><b>Tera (T)</b>1 trillion</div>
+          <div><b>Peta (P)</b>1 quadrillion</div>
+          <div><b>One word</b>can be 100s of G</div>
+        </div>
+      </div>
+      <div class="card c5"><h4>👩‍🍳 Chips as a kitchen</h4>
+        <b>CPU</b> = one brilliant chef who can cook anything, one dish at a time.<br><br>
+        <b>GPU</b> = thousands of cooks all doing the same simple job together. Like thousands of tiny threads running at once.<br><br>
+        <b>TPU</b> = an assembly line built only for AI's "multiply and add".
+      </div>
+      AI is mostly multiply-and-add, millions of times, so GPUs and TPUs win. 🚀<span class="time">9:31</span></div></div>
+
+    <div class="chip">ROUND 7: WHY NOT ON MY LAPTOP?</div>
+
+    <div class="row in"><div class="msg"><span class="who">Priyanshi 🌸</span>
+      So why don't you run the best AI on your Mac?<span class="time">9:33</span></div></div>
+
+    <div class="row me"><div class="msg"><span class="who">Shivank 🤓</span>
+      I checked one giant open model (Kimi K3.1 Pro):
+      <div class="card c1"><h4>🐘 Elephant in a wardrobe</h4>
+        <table>
+          <tr><th></th><th>Giant model</th><th>My Mac</th></tr>
+          <tr><td>Memory</td><td>~1,561 GB</td><td>16 GB</td></tr>
+          <tr><td>Download</td><td>~1.5 TB</td><td>28 GB free</td></tr>
+          <tr><td>Reading a 100K-word prompt</td><td>seconds to a minute on a server</td><td>hours (my estimate)</td></tr>
+        </table>
+      </div>
+      About <b class="hl">100 times too big</b> for the memory, and the chip is too slow anyway. 😅<span class="time">9:35</span></div></div>
+
+    <div class="chip">ROUND 8: IS MY DATA SAFE?</div>
+
+    <div class="row in"><div class="msg"><span class="who">Priyanshi 🌸</span>
+      If I run AI on my own machine, is my data private? 🔒<span class="time">9:37</span></div></div>
+
+    <div class="row me"><div class="msg"><span class="who">Shivank 🤓</span>
+      The model file is <b>just numbers</b>. It can't connect to the internet. The <b>program around it</b> (app, plug-ins, update checks) could. So:<br>
+      ✅ run it on your own computer<br>
+      ✅ switch off cloud options and analytics<br>
+      ✅ block that app from going online with a firewall<br>
+      I can't promise anything for every tool. You can <b>check it yourself</b>, which is better than trusting a promise. 🛡️<span class="time">9:39</span></div></div>
+
+    <div class="chip">QUICK QUIZ (NO GOOGLING!)</div>
+
+    <div class="row me"><div class="msg" style="width:92%">
+      Let's see if it stuck! 🎓
+      <div class="poll" data-answer="1" data-fb="Close, but not quite. Think: in-flight ÷ latency.|Correct! 100 ÷ 20 = about 5 requests per second per group.|Not quite. That ignores how long each answer takes.">
+        <h4>📊 A server group handles 100 chats at once, and each answer takes 20 s. Roughly how many answers per second?</h4>
+        <button class="opt">A) 2</button>
+        <button class="opt">B) 5</button>
+        <button class="opt">C) 100</button>
+        <div class="fb"></div>
+      </div>
+      <div class="poll" data-answer="2" style="margin-top:10px" data-fb="Not quite. Training is the build, and it is done before launch.|Not quite. That is the loading of weights, not the call.|Correct! Inference is the production call with the frozen weights.">
+        <h4>📊 In Java terms, which is "inference"?</h4>
+        <button class="opt">A) Running the months-long build</button>
+        <button class="opt">B) Loading the config at startup</button>
+        <button class="opt">C) Handling a live request using the frozen model</button>
+        <div class="fb"></div>
+      </div>
+      <div class="poll" data-answer="2" style="margin-top:10px" data-fb="Not quite. It picks one token at a time.|Not quite. It is one token, not a sentence.|Correct! One token, append it, and loop.">
+        <h4>📊 How many tokens does the model pick per loop step?</h4>
+        <button class="opt">A) The whole answer</button>
+        <button class="opt">B) A full sentence</button>
+        <button class="opt">C) One token</button>
+        <div class="fb"></div>
+      </div>
+      <span class="time">9:42</span></div></div>
+
+    <div class="row in"><div class="msg"><span class="who">Priyanshi 🌸</span>
+      Okay, that actually made sense. It's just a loop, a cache, a queue and a load balancer in a fancy coat 🥹💛<span class="time">9:44</span></div></div>
+
+    <div class="row me"><div class="msg"><span class="who">Shivank 🤓</span>
+      Exactly! You are already an AI infra engineer, you just don't know it yet. Next chai is on me ☕😄<span class="time">9:44</span></div></div>
+
+  </main>
+  <footer>
+    <div class="fake">Type a message</div>
+    <button class="send" aria-label="decorative">➤</button>
+  </footer>
+</div>
+<script>
+(function(){
+  var msgs=[].slice.call(document.querySelectorAll('.msg'));
+  if(!('IntersectionObserver' in window)){document.body.classList.add('nojs');return;}
+  var io=new IntersectionObserver(function(es){
+    es.forEach(function(e){ if(e.isIntersecting){e.target.classList.add('show');io.unobserve(e.target);} });
+  },{threshold:.15});
+  msgs.forEach(function(m){io.observe(m)});
+
+  var bar=document.getElementById('progress');
+  function prog(){
+    var h=document.documentElement.scrollHeight-innerHeight;
+    bar.style.width=(h>0?Math.min(100,scrollY/h*100):0)+'%';
+  }
+  addEventListener('scroll',prog,{passive:true});prog();
+
+  document.querySelectorAll('.poll').forEach(function(p){
+    var ans=+p.dataset.answer, fb=(p.dataset.fb||'').split('|');
+    p.querySelectorAll('.opt').forEach(function(b,i){
+      b.addEventListener('click',function(){
+        p.querySelectorAll('.opt').forEach(function(x){x.classList.remove('good','bad')});
+        b.classList.add(i===ans?'good':'bad');
+        if(i!==ans){p.querySelectorAll('.opt')[ans].classList.add('good');}
+        p.querySelector('.fb').textContent=fb[i]||'';
+      });
+    });
+  });
+})();
+</script>
+</body>
+</html>
