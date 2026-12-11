@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>How AI Really Works (in a chat) 💬</title>
+<meta name="description" content="Tokens, FLOPs, GPUs and why a laptop can't run a giant AI. Explained like a WhatsApp chat.">
+<meta property="og:title" content="How AI Really Works (in a chat) 💬">
+<meta property="og:description" content="Tokens, FLOPs, GPUs and why a laptop can't run a giant AI. Explained like a WhatsApp chat.">
+<meta name="theme-color" content="#075e54">
+<style>
+  :root{
+    --teal:#075e54; --green:#25d366; --out:#d9fdd3; --in:#ffffff; --bg:#efeae2;
+    --text:#111b21; --muted:#667781; --blue:#53bdeb;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --out:#005c4b; --in:#202c33; --bg:#0b141a; --text:#e9edef; --muted:#8696a0; --teal:#1f2c34; }
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:#d1d7db; color:var(--text); display:flex; justify-content:center;
+  }
+  .phone{
+    width:100%; max-width:520px; min-height:100%; background:var(--bg); position:relative;
+    background-image:
+      radial-gradient(circle at 20% 10%, rgba(37,211,102,.10) 0 90px, transparent 91px),
+      radial-gradient(circle at 85% 30%, rgba(83,189,235,.10) 0 70px, transparent 71px),
+      radial-gradient(circle at 15% 60%, rgba(255,193,7,.10) 0 80px, transparent 81px),
+      radial-gradient(circle at 90% 85%, rgba(233,30,99,.08) 0 100px, transparent 101px);
+    background-attachment:fixed;
+  }
+  header{
+    position:sticky; top:0; z-index:10; background:var(--teal); color:#fff;
+    display:flex; align-items:center; gap:12px; padding:10px 14px; padding-top:calc(10px + env(safe-area-inset-top));
+    box-shadow:0 1px 3px rgba(0,0,0,.3);
+  }
+  .avatar{width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,#ff9a9e,#fad0c4,#a1c4fd);display:grid;place-items:center;font-size:24px}
+  .hd b{display:block;font-size:17px}
+  .hd small{opacity:.85;font-size:12.5px}
+  #progress{position:absolute;left:0;bottom:0;height:3px;width:0;background:var(--green)}
+  main{padding:14px 10px 120px}
+  .chip{
+    margin:18px auto 12px; width:max-content; max-width:92%; text-align:center;
+    background:#fff3c4; color:#54460b; font-size:12.5px; padding:5px 12px; border-radius:8px;
+    box-shadow:0 1px .5px rgba(11,20,26,.13); font-weight:600;
+  }
+  @media (prefers-color-scheme: dark){ .chip{background:#182229;color:#ffd279} }
+  .row{display:flex;margin:3px 0}
+  .row.me{justify-content:flex-end}
+  .msg{
+    position:relative; max-width:84%; padding:7px 10px 18px 10px; border-radius:10px;
+    font-size:15.5px; line-height:1.4; box-shadow:0 1px .5px rgba(11,20,26,.18);
+    opacity:0; transform:translateY(10px) scale(.98); transition:opacity .35s ease, transform .35s ease;
+    word-wrap:break-word;
+  }
+  .msg.show,.nojs .msg{opacity:1;transform:none}
+  .in .msg{background:var(--in);border-top-left-radius:2px}
+  .me .msg{background:var(--out);border-top-right-radius:2px}
+  .who{display:block;font-size:12.5px;font-weight:700;margin-bottom:2px}
+  .in .who{color:#e91e63}
+  .me .who{color:#00a884}
+  .time{position:absolute;right:8px;bottom:3px;font-size:11px;color:var(--muted)}
+  .me .time::after{content:" ✓✓";color:var(--blue);font-weight:700}
+  b.hl{background:linear-gradient(transparent 55%, rgba(255,214,0,.55) 55%)}
+  code{background:rgba(0,0,0,.07);padding:1px 5px;border-radius:5px;font-size:13.5px}
+  @media (prefers-color-scheme: dark){ code{background:rgba(255,255,255,.1)} }
+
+  /* typing bubble */
+  .typing{display:none}
+  /* colorful cards */
+  .card{
+    border-radius:12px; padding:12px; margin:6px -2px 4px; color:#fff; font-size:14.5px; line-height:1.45;
+  }
+  .card h4{font-size:15px;margin-bottom:6px}
+  .c1{background:linear-gradient(135deg,#ff6b6b,#feca57)}
+  .c2{background:linear-gradient(135deg,#5f27cd,#54a0ff)}
+  .c3{background:linear-gradient(135deg,#10ac84,#1dd1a1)}
+  .c4{background:linear-gradient(135deg,#ee5a24,#f79f1f)}
+  .c5{background:linear-gradient(135deg,#341f97,#e84393)}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+  .grid div{background:rgba(255,255,255,.2);border-radius:8px;padding:6px 8px;font-size:13.5px}
+  .grid div b{display:block;font-size:15px}
+  .bar{height:12px;border-radius:7px;background:rgba(255,255,255,.3);overflow:hidden;margin:4px 0 8px}
+  .bar i{display:block;height:100%;background:#fff;border-radius:7px}
+  .prob{display:flex;align-items:center;gap:8px;font-size:13.5px;margin:3px 0}
+  .prob span:first-child{width:62px}
+  .prob .bar{flex:1;margin:0}
+  .big{font-size:34px;line-height:1.1}
+  table{width:100%;border-collapse:collapse;font-size:13px;margin-top:4px}
+  td,th{padding:5px 4px;text-align:left;border-bottom:1px solid rgba(255,255,255,.35);vertical-align:top}
+  /* quiz as WhatsApp poll */
+  .poll{background:var(--in);border-radius:10px;padding:10px;margin-top:6px}
+  .poll h4{font-size:15px;margin-bottom:8px;color:var(--text)}
+  .opt{
+    display:block;width:100%;text-align:left;border:1.5px solid #cfd8dc;background:transparent;color:var(--text);
+    padding:9px 10px;border-radius:9px;margin:6px 0;font-size:14.5px;cursor:pointer;font-family:inherit
+  }
+  .opt.good{border-color:#25d366;background:rgba(37,211,102,.18)}
+  .opt.bad{border-color:#e53935;background:rgba(229,57,53,.15)}
+  .fb{font-size:13.5px;margin-top:6px;color:var(--muted)}
+  footer{
+    position:fixed;bottom:0;width:100%;max-width:520px;background:#f0f2f5;padding:8px 10px;
+    padding-bottom:calc(8px + env(safe-area-inset-bottom)); display:flex;gap:8px;align-items:center;
+  }
+  @media (prefers-color-scheme: dark){ footer{background:#202c33} }
+  .fake{flex:1;background:#fff;border-radius:22px;padding:10px 14px;color:#8696a0;font-size:15px}
+  @media (prefers-color-scheme: dark){ .fake{background:#2a3942} }
+  .send{width:44px;height:44px;border-radius:50%;background:var(--green);display:grid;place-items:center;color:#fff;font-size:20px;border:0;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="phone">
+  <header>
+    <div class="avatar">🧠</div>
+    <div class="hd"><b>AI, explained simply</b><small id="status">online</small></div>
+    <div id="progress"></div>
+  </header>
+  <main id="chat">
+
+    <div class="chip">TODAY</div>
+
+    <div class="row in"><div class="msg"><span class="who">Curious you 🤔</span>
+      Okay, you keep saying "AI models", "tokens", "TFLOPs". What does any of it mean? 😅<span class="time">9:00</span></div></div>
+
+    <div class="row me"><div class="msg"><span class="who">Shivank 🤓</span>
+      Easy. Think of an AI model as a <b class="hl">giant recipe book made only of numbers</b> 📖<br>Those numbers are called <b>weights</b>. Nobody types them in. The computer learned them by reading a huge amount of text.<span class="time">9:01</span></div></div>
+
+    <div class="row me"><div class="msg">
+      <div class="card c1"><h4>🍳 Book vs cooking</h4>Having the recipe book on the shelf cooks nothing. The model sitting in memory is the same: <b>the work happens when you ask it something</b>.</div>
+      <span class="time">9:01</span></div></div>
+
+    <div class="chip">STEP 1: YOUR WORDS BECOME NUMBERS</div>
+
+    <div class="row in"><div class="msg"><span class="who">Curious you 🤔</span>
+      So when I type a question, what happens first?<span class="time">9:03</span></div></div>
+
+    <div class="row me"><div class="msg">
+      Your text is cut into small pieces called <b>tokens</b> (a word or part of a word). Each token turns into a list of numbers.
+      <div class="card c2"><h4>✂️ Example</h4>
+        "The capital of France is"<br>→ <code>The</code> <code>capital</code> <code>of</code> <code>France</code> <code>is</code><br>→ 5 tokens → 5 rows of numbers
+      </div>
+      A long prompt is a big grid: <b>one row per token</b>. Not one number for the whole message.<span class="time">9:04</span></div></div>
+
+    <div class="chip">STEP 2: THE NEXT-WORD GUESSING LOOP</div>
+
+    <div class="row in"><div class="msg"><span class="who">Curious you 🤔</span>
+      And then it just... answers?<span class="time">9:06</span></div></div>
+
+    <div class="row me"><div class="msg">
+      It guesses <b>one token at a time</b>. For every step it gives a chance to every possible next word, then picks one:
+      <div class="card c3"><h4>🎯 After "The capital of France is"</h4>
+        <div class="prob"><span>Paris</span><div class="bar"><i style="width:92%"></i></div><span>92%</span></div>
+        <div class="prob"><span>a</span><div class="bar"><i style="width:2%"></i></div><span>2%</span></div>
+        <div class="prob"><span>the</span><div class="bar"><i style="width:1%"></i></div><span>1%</span></div>
+        <div class="prob"><span>…</span><div class="bar"><i style="width:5%"></i></div><span>rest</span></div>
+      </div>
+      It picks "Paris", adds it to the sentence, and <b>repeats</b> for the next word. It stops when it writes a special "I'm done" token, or hits a length limit. 🛑<span class="time">9:08</span></div></div>
+
+    <div class="row me"><div class="msg">
+      So a 2,000-word answer means <b class="hl">thousands of loops</b>. That is why long answers take time.<span class="time">9:08</span></div></div>
+
+    <div class="chip">WHAT'S A FLOP?</div>
+
+    <div class="row in"><div class="msg"><span class="who">Curious you 🤔</span>
+      Fine. Now the scary word: <b>FLOP</b>.<span class="time">9:10</span></div></div>
+
+    <div class="row me"><div class="msg">
+      A FLOP is <b>one small calculation</b> on a decimal number, like 3.14 × 2.5. <b>FLOPS</b> = how many per second the chip can do.
+      <div class="card c4"><h4>🔢 The ladder</h4>
+        <div class="grid">
+          <div><b>Mega</b>1 million</div>
+          <div><b>Giga (G)</b>1 billion</div>
+          <div><b>Tera (T)</b>1 trillion</div>
+          <div><b>Peta (P)</b>1 quadrillion</div>
+        </div>
+      </div>
+      Making one word from a giant model can take <b>hundreds of billions</b> of these. 🤯<span class="time">9:11</span></div></div>
+
+    <div class="chip">CPU vs GPU vs TPU</div>
+
+    <div class="row in"><div class="msg"><span class="who">Curious you 🤔</span>
+      And the chips? CPU, GPU, TPU... they all sound the same 🙈<span class="time">9:13</span></div></div>
+
+    <div class="row me"><div class="msg">
+      Picture a kitchen:
+      <div class="card c5"><h4>👩‍🍳 Kitchen version</h4>
+        <b>CPU</b> = one brilliant chef who can cook anything, but one dish at a time.<br><br>
+        <b>GPU</b> = a thousand cooks, all chopping onions together. Dull task, huge speed.<br><br>
+        <b>TPU</b> = a conveyor-belt factory built only for the "multiply and add" that AI needs.
+      </div>
+      AI is mostly "multiply and add" millions of times, so <b>GPUs and TPUs</b> (called <b>accelerators</b>) win. 🚀<span class="time">9:14</span></div></div>
+
+    <div class="chip">WHY MY LAPTOP CAN'T RUN A GIANT AI</div>
+
+    <div class="row in"><div class="msg"><span class="who">Curious you 🤔</span>
+      Then why not run the best AI on your Mac?<span class="time">9:17</span></div></div>
+
+    <div class="row me"><div class="msg">
+      I looked at one giant open model (Kimi K3.1 Pro). The comparison is funny:
+      <div class="card c1"><h4>🐘 Elephant in a wardrobe</h4>
+        <table>
+          <tr><th></th><th>Giant model</th><th>My Mac</th></tr>
+          <tr><td>Memory needed</td><td>~1,561 GB</td><td>16 GB</td></tr>
+          <tr><td>Disk to download</td><td>~1.5 TB</td><td>28 GB free</td></tr>
+          <tr><td>Reading a 100K-word prompt</td><td>seconds to a minute (server)</td><td>hours (my estimate)</td></tr>
+        </table>
+      </div>
+      It is about <b class="hl">100 times too big</b> for the memory. And even if the memory problem vanished, the chip would be far too slow. 😅<span class="time">9:19</span></div></div>
+
+    <div class="chip">HOW DOES CLAUDE SERVE EVERYONE?</div>
+
+    <div class="row in"><div class="msg"><span class="who">Curious you 🤔</span>
+      Then how do big AI companies handle millions of people?<span class="time">9:22</span></div></div>
+
+    <div class="row me"><div class="msg">
+      Three big ideas:
+      <div class="card c2"><h4>🚌 1. Share the bus</h4>Reading the model from memory is the slow part. A server reads it <b>once</b> and uses it for <b>hundreds of users at the same time</b>. Like a bus instead of a taxi per person.</div>
+      <div class="card c3"><h4>🏭 2. Thousands of chips</h4>The model is split across many chips wired together with very fast links, and many such groups run side by side in data centres.</div>
+      <div class="card c4"><h4>🧰 3. Clever tricks</h4>Reuse repeated text (caching), use only part of the model for each word, and use smaller numbers to save space.</div>
+      And no, it is not "billions of requests a second". I don't know their real number, but the sharing is what makes it affordable.<span class="time">9:25</span></div></div>
+
+    <div class="chip">IS MY DATA SAFE?</div>
+
+    <div class="row in"><div class="msg"><span class="who">Curious you 🤔</span>
+      If I run an AI on my own machine, does my data stay private? 🔒<span class="time">9:27</span></div></div>
+
+    <div class="row me"><div class="msg">
+      The model file itself is <b>just numbers</b>. It can't connect to the internet. The <b>program around it</b> (the app, plug-ins, update checks) could. So:<br>
+      ✅ run it only on your own computer<br>
+      ✅ switch off cloud options and analytics<br>
+      ✅ use a firewall to block that app from going online after the download<br>
+      I can't promise anything for every tool. You can <b>check it yourself</b>, and that is better than trusting a promise. 🛡️<span class="time">9:29</span></div></div>
+
+    <div class="chip">QUICK QUIZ</div>
+
+    <div class="row me"><div class="msg" style="width:92%">
+      Let's see if it stuck! 🎓
+      <div class="poll" data-answer="1">
+        <h4>📊 Why can't a normal laptop run a giant AI model?</h4>
+        <button class="opt">A) The laptop is too old to start</button>
+        <button class="opt">B) The model is far bigger than the laptop's memory, and the chip is too slow</button>
+        <button class="opt">C) AI only works on the internet</button>
+        <div class="fb"></div>
+      </div>
+      <div class="poll" data-answer="2" style="margin-top:10px">
+        <h4>📊 In the guessing loop, how many words does the AI pick each step?</h4>
+        <button class="opt">A) The whole answer at once</button>
+        <button class="opt">B) A full sentence</button>
+        <button class="opt">C) One token, then it repeats</button>
+        <div class="fb"></div>
+      </div>
+      <span class="time">9:31</span></div></div>
+
+    <div class="row in"><div class="msg"><span class="who">Curious you 🤔</span>
+      Okay, that actually made sense. Thank you! 🥹💛<span class="time">9:33</span></div></div>
+
+    <div class="row me"><div class="msg">
+      Always. Now you can explain it to your friends. 😎<span class="time">9:33</span></div></div>
+
+  </main>
+  <footer>
+    <div class="fake">Type a message</div>
+    <button class="send" aria-label="decorative">➤</button>
+  </footer>
+</div>
+<script>
+(function(){
+  var msgs=[].slice.call(document.querySelectorAll('.msg'));
+  if(!('IntersectionObserver' in window)){document.body.classList.add('nojs');return;}
+  var io=new IntersectionObserver(function(es){
+    es.forEach(function(e){ if(e.isIntersecting){e.target.classList.add('show');io.unobserve(e.target);} });
+  },{threshold:.15});
+  msgs.forEach(function(m){io.observe(m)});
+
+  var bar=document.getElementById('progress');
+  function prog(){
+    var h=document.documentElement.scrollHeight-innerHeight;
+    bar.style.width=(h>0?Math.min(100,scrollY/h*100):0)+'%';
+  }
+  addEventListener('scroll',prog,{passive:true});prog();
+
+  var feedback=[
+    ['Not quite. The laptop works fine. The model is just too large for it.',
+     'Correct! The weights do not fit in memory and the chip would be far too slow.',
+     'Not quite. Many models run fully offline on your own machine.'],
+    ['Not quite. It picks one token at a time.',
+     'Not quite. It is one token, not a sentence.',
+     'Correct! One token, add it, and repeat.']
+  ];
+  document.querySelectorAll('.poll').forEach(function(p,qi){
+    var ans=+p.dataset.answer;
+    p.querySelectorAll('.opt').forEach(function(b,i){
+      b.addEventListener('click',function(){
+        p.querySelectorAll('.opt').forEach(function(x){x.classList.remove('good','bad')});
+        b.classList.add(i===ans?'good':'bad');
+        if(i!==ans){p.querySelectorAll('.opt')[ans].classList.add('good');}
+        p.querySelector('.fb').textContent=feedback[qi][i];
+      });
+    });
+  });
+})();
+</script>
+</body>
+</html>
